@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-tone="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="NEXUS is an unofficial interactive 3D fan archive of Marvel heroes, artifacts and films.">
+  <meta name="theme-color" content="#08090d">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>NEXUS: unofficial fan archive</title>
+</head>
+<body>
+  <a class="skip" href="#heroes" data-t="skip"></a>
+  <canvas id="world" aria-hidden="true"></canvas>
+  <div id="veil" aria-hidden="true"></div>
+  <div id="loader" role="status"><p><span data-t="loading"></span> <b id="percent">0%</b></p><button id="skip-intro" class="text-btn" data-t="skipIntro"></button></div>
+
+  <header id="bar" class="solid">
+    <a class="mark" href="#core" aria-label="NEXUS">NEXUS</a>
+    <nav id="nav" aria-label="Main"></nav>
+    <div class="tools">
+      <button data-open="search" data-t="search" aria-keyshortcuts="Control+K"></button>
+      <button data-open="settings" data-t="settings"></button>
+      <button data-open="menu" class="menu-btn" data-t="menu"></button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="core"><div class="pin">
+      <div class="intro-copy"><h1><span data-t="h1a"></span> <span data-t="h1b"></span></h1><p class="lead" data-t="lead"></p>
+        <div class="row"><a class="btn solid-btn" href="#multiverse" data-t="enter"></a><a class="btn" href="#heroes" data-t="explore"></a></div></div>
+      <p class="hint" id="core-hint"></p>
+    </div></section>
+    <section id="heroes"><div class="pin"><h2 class="kicker" data-t="heroesTitle"></h2><div id="hero-caption" class="hero-caption"></div><ul id="hero-flat" class="flat-list"></ul></div></section>
+    <section id="vault"><div class="pin"><div class="vault-copy"><h2 data-t="vaultTitle"></h2><div id="vault-list" class="vault-list"></div><div id="vault-info" aria-live="polite"></div>
+      <div class="row" id="vault-tools"></div></div></div></section>
+    <section id="films"><div class="pin"><div id="film-caption" class="film-caption"></div></div></section>
+    <section id="multiverse"><div class="pin"><div class="multi-copy"><div><h2 data-t="multiTitle"></h2><p data-t="multiLead"></p></div><div id="portal-list" class="portal-list"></div></div></div></section>
+    <section id="terminal"><div class="pin"><div class="term-copy"><h2 data-t="termTitle"></h2><div id="log" role="log"></div>
+      <form id="term-form"><label class="sr" for="term-input" data-t="termTitle"></label><input id="term-input" maxlength="120" autocomplete="off"><button class="btn solid-btn" data-t="send"></button></form>
+      <div class="row"><button id="voice" class="text-btn" data-t="voice"></button><button id="speak" class="text-btn" aria-pressed="false" data-t="speak"></button></div>
+      <p class="note" data-t="termNote"></p></div></div></section>
+    <section id="pass"><div class="pin"><div class="pass-copy"><h2 data-t="finalTitle"></h2><p class="lead" data-t="finalLead"></p>
+      <div class="row"><button class="btn solid-btn" data-open="passform" data-t="create"></button><a class="btn" href="#core" data-t="again"></a><button id="share" class="text-btn" data-t="share"></button></div>
+      <p class="note" data-t="disclaimer"></p></div></div></section>
+  </main>
+
+  <div id="journey" class="solid"><span id="journey-name"></span><i><b id="journey-bar"></b></i><button id="journey-next" data-t="next"></button></div>
+  <div id="world-ui" class="solid" hidden><h2 id="world-name"></h2><p id="world-text"></p><button id="world-back" class="btn solid-btn" data-t="back"></button></div>
+  <p id="toast" role="status"></p>
+  <pre id="diag" hidden></pre>
+  <div id="cursor" aria-hidden="true"><span></span></div>
+
+  <dialog id="d-dossier" class="sheet"></dialog>
+  <dialog id="d-search" class="panel"></dialog>
+  <dialog id="d-watchlist" class="panel"></dialog>
+  <dialog id="d-settings" class="panel narrow"></dialog>
+  <dialog id="d-passform" class="panel narrow"></dialog>
+  <dialog id="d-art" class="art"></dialog>
+  <dialog id="d-menu" class="menu"></dialog>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
