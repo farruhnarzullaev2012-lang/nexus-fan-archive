@@ -16,6 +16,9 @@ export function heroSpot(i: number): THREE.Vector3 {
   );
 }
 
+const SLAB_W = 6;
+const SLAB_H = 3.375;
+
 /** Spatial gallery: one abstract sculpture in front of an offset slab per dossier. */
 export class Gallery {
   readonly group = new THREE.Group();
@@ -23,19 +26,25 @@ export class Gallery {
   hovered = -1;
   private pieces: THREE.Group[] = [];
   private slabs: THREE.Mesh[] = [];
+  private pictures: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] = [];
+  private own: boolean[] = dossiers.map(() => false);
 
   constructor() {
     const slabGeo = plate(4, Math.SQRT1_2, 0.05);
+    const pictureGeo = new THREE.PlaneGeometry(0.975, 0.955);
     const hitGeo = new THREE.SphereGeometry(1.9, 12, 8);
     const hitMat = new THREE.MeshBasicMaterial({ visible: false });
     dossiers.forEach((d, i) => {
       const spot = heroSpot(i);
       const piece = sculpture(d.form, d.palette);
       piece.position.copy(spot);
-      const tall = i % 3 !== 1;
       const slab = new THREE.Mesh(slabGeo, new THREE.MeshStandardMaterial({ color: new THREE.Color(d.palette[0]).multiplyScalar(0.5), metalness: 0.4, roughness: 0.6 }));
-      slab.scale.set(tall ? 2.9 : 3.8, tall ? 4.7 : 2.7, 1);
-      slab.position.copy(spot).add(new THREE.Vector3(i % 2 ? 0.7 : -0.6, 0.2, -2.2));
+      slab.scale.set(SLAB_W, SLAB_H, 1);
+      const picture = new THREE.Mesh(pictureGeo, new THREE.MeshBasicMaterial({ color: '#d8d8d8' }));
+      picture.position.z = 0.09;
+      picture.visible = false;
+      slab.add(picture);
+      this.pictures.push(picture);
       const hit = new THREE.Mesh(hitGeo, hitMat);
       hit.position.copy(spot);
       hit.userData.index = i;
@@ -46,16 +55,54 @@ export class Gallery {
     });
   }
 
-  update(time: number, dt: number, calm: boolean, focusX: number): void {
+  /** Puts a picture on the slab. The visitor's own one also moves the sculpture out of its way. */
+  setArt(id: string, src: string, own: boolean): void {
+    const i = dossiers.findIndex((d) => d.id === id);
+    if (i < 0) return;
+    const img = new Image();
+    img.onload = () => {
+      const copy = document.createElement('canvas');
+      copy.width = 1280;
+      copy.height = 720;
+      const k = Math.max(1280 / img.naturalWidth, 720 / img.naturalHeight);
+      const w = img.naturalWidth * k;
+      const h = img.naturalHeight * k;
+      const ctx = copy.getContext('2d')!;
+      ctx.imageSmoothingQuality = 'high';
+      // Faces are usually near the top, so crop less there.
+      ctx.drawImage(img, (1280 - w) / 2, (720 - h) * 0.25, w, h);
+      const map = new THREE.CanvasTexture(copy);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 8;
+      const { material } = this.pictures[i];
+      material.map?.dispose();
+      material.map = map;
+      material.needsUpdate = true;
+      this.pictures[i].visible = true;
+      this.own[i] = own;
+    };
+    img.src = src;
+  }
+
+  update(time: number, dt: number, calm: boolean, focusX: number, portrait: boolean): void {
+    // Phones get a centred, smaller slab; wide screens keep it clear of the caption.
+    const k = portrait ? 0.8 : 1;
     this.pieces.forEach((piece, i) => {
       const on = i === this.hovered;
       // Pieces already passed fold away, so they never sit behind the caption.
-      const passed = piece.position.x < focusX - 3.4;
-      const size = damp(piece.scale.x, passed ? 0.001 : on ? 1.12 : 1, 6, dt);
+      const spot = heroSpot(i);
+      const own = this.own[i];
+      const slab = this.slabs[i];
+      slab.position.set(spot.x + (portrait ? 0 : 0.8), spot.y * 0.4 + (portrait ? 0.3 : 0.7), spot.z * 0.4 - 2.4);
+      slab.scale.x = SLAB_W * k;
+      const passed = spot.x < focusX - 3.4;
+      const full = own ? 0.4 : 1;
+      const size = damp(piece.scale.x, passed ? 0.001 : full * (on ? 1.12 : 1), 6, dt);
+      piece.position.x = damp(piece.position.x, own ? slab.position.x + 2.5 * k : spot.x, 6, dt);
+      piece.position.y = damp(piece.position.y, own ? slab.position.y - 1.75 * k : spot.y, 6, dt);
       piece.scale.setScalar(size);
       piece.visible = this.slabs[i].visible = size > 0.03;
-      this.slabs[i].scale.z = 1;
-      this.slabs[i].scale.y = (i % 3 !== 1 ? 4.7 : 2.7) * Math.min(1, size);
+      this.slabs[i].scale.y = SLAB_H * k * Math.min(1, size / full);
       piece.rotation.y = calm ? 0.6 : 0.6 + time * 0.16 * (i % 2 ? -1 : 1);
       piece.rotation.x = 0.28;
       this.slabs[i].rotation.y = damp(this.slabs[i].rotation.y, on ? -0.22 : i % 2 ? 0.12 : -0.08, 5, dt);

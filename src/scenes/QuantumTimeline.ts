@@ -15,7 +15,8 @@ export class QuantumTimeline {
     const pts: [number, number, number][] = [
       [-20, 17, -16], [-7, 10, -11], [0.5, 4.2, -6.5], [3, -1.6, -4.8], [7, -1.8, 0.5], [12, 1.6, 2], [20, 2.6, -3],
     ];
-    for (let x = PLACES.heroes; x < PLACES.vault - 20; x += 9) pts.push([x, Math.sin(x * 0.19) * 2.6, -3.5 + Math.cos(x * 0.13) * 2.2]);
+    // Stays behind the gallery slabs, so it never crosses a picture.
+    for (let x = PLACES.heroes; x < PLACES.vault - 20; x += 9) pts.push([x, Math.sin(x * 0.19) * 2.6, -7 + Math.cos(x * 0.13) * 1.1]);
     const { vault: V, films: F, multiverse: M, terminal: T, pass: P } = PLACES;
     pts.push([V - 11, 4.6, -9], [V, 3.2, -12], [V + 11, 1, -7]);
     for (let x = F - 6; x < M - 24; x += 10) pts.push([x, Math.sin(x * 0.11) * 1.3, -2.6 + Math.cos(x * 0.17) * 1.2]);

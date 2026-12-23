@@ -292,7 +292,7 @@ export class World {
     // On phones the terminal text sits where the timeline would cross it.
     this.timeline.group.visible = !(portrait && p > 4.9 && p < 5.85);
     this.timeline.update(time, calm);
-    if (this.gallery.group.visible) this.gallery.update(time, dt, calm, camera.position.x - shift + (camera.aspect < 1 ? 0 : 2.2));
+    if (this.gallery.group.visible) this.gallery.update(time, dt, calm, camera.position.x - shift + (portrait ? 0 : 2.2), portrait);
     if (this.vault.group.visible) this.vault.update(time, dt, calm);
     if (this.rail.group.visible) this.rail.update(camera.position.x, dt);
     if (this.multiverse.group.visible) this.multiverse.update(time, dt, calm);

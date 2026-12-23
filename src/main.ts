@@ -220,6 +220,10 @@ function drawDossier(): void {
     el('p', { class: 'note', style: 'margin-top:22px' }, t('sculptureNote')));
 }
 const smallArt = (kind: ArtKind, id: string) => ownArt(`${kind}-${id}`) ?? artUrl(kind, id, 'small');
+function showArt(kind: ArtKind, id: string): void {
+  if (kind === 'film') world?.rail.setArt(id, smallArt(kind, id));
+  else world?.gallery.setArt(id, smallArt(kind, id), !!ownArt(`${kind}-${id}`));
+}
 async function importArt(list: File[]): Promise<void> {
   const pictures = list.filter((f) => f.type.startsWith('image/'));
   let added = 0;
@@ -236,7 +240,7 @@ async function importArt(list: File[]): Promise<void> {
       const key = matchArt(file.name, kind);
       if (!key) { missed.push(file.name); continue; }
       await saveOwnArt(key, file);
-      if (kind === 'film') world?.rail.setArt(key.slice(5), ownArt(key)!);
+      showArt(kind, key.slice(5));
       added++;
     } catch { missed.push(file.name); }
   }
@@ -274,7 +278,7 @@ function openArt(kind: ArtKind, id: string): void {
     big.src = full;
   }
   const refresh = () => {
-    if (kind === 'film') world?.rail.setArt(id, smallArt(kind, id));
+    showArt(kind, id);
     openArt(kind, id);
   };
   const file = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/avif', hidden: true, change: () => {
@@ -577,6 +581,7 @@ async function boot(): Promise<void> {
     percent(100);
     world.start();
     world.rail.loadArt((id) => smallArt('film', id));
+    dossiers.forEach((d) => showArt('hero', d.id));
   } catch (error) {
     console.info('NEXUS runs without 3D:', (error as Error).message);
     world = null;
