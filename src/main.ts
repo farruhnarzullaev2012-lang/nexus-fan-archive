@@ -9,6 +9,7 @@ import { $, el, render } from './components/dom';
 import { store, type AppState, type ThemeId } from './core/StateManager';
 import { artUrl, trailerUrl } from './data/art';
 import { artifacts } from './data/artifacts';
+import { kindFromPath, matchArt, type ArtKind } from './data/matchArt';
 import { loadOwnArt, ownArt, removeOwnArt, saveOwnArt } from './data/ownArt';
 import { filmById, films } from './data/films';
 import { dossierById, dossiers } from './data/heroes';
@@ -218,8 +219,47 @@ function drawDossier(): void {
     el('button', { class: fav ? 'btn solid-btn' : 'btn', 'data-k': 'fav', 'aria-pressed': String(fav), click: () => store.set({ favourite: fav ? null : d.id }) }, t(fav ? 'favourited' : 'favourite')),
     el('p', { class: 'note', style: 'margin-top:22px' }, t('sculptureNote')));
 }
-type ArtKind = 'film' | 'hero';
 const smallArt = (kind: ArtKind, id: string) => ownArt(`${kind}-${id}`) ?? artUrl(kind, id, 'small');
+async function importArt(list: File[]): Promise<void> {
+  const pictures = list.filter((f) => f.type.startsWith('image/'));
+  let added = 0;
+  const missed: string[] = [];
+  toast(t('bulkBusy'));
+  for (const file of pictures) {
+    try {
+      let kind = kindFromPath(file.webkitRelativePath);
+      if (!kind) {
+        const probe = await createImageBitmap(file);
+        kind = probe.height > probe.width ? 'film' : 'hero';
+        probe.close();
+      }
+      const key = matchArt(file.name, kind);
+      if (!key) { missed.push(file.name); continue; }
+      await saveOwnArt(key, file);
+      if (kind === 'film') world?.rail.setArt(key.slice(5), ownArt(key)!);
+      added++;
+    } catch { missed.push(file.name); }
+  }
+  // Ask the browser not to clear the pictures when the disk runs low.
+  if (added) void navigator.storage?.persist?.();
+  const status = document.getElementById('bulk-status');
+  const text = `${t('bulkDone')} ${added}${missed.length ? `. ${t('bulkMissed')} ${missed.join(', ')}` : ''}`;
+  if (status) status.textContent = text;
+  toast(text);
+  drawAll();
+}
+function bulkPicker(): HTMLElement {
+  const input = (folder: boolean) => {
+    const node = el('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, 'data-k': folder ? 'bulk-folder' : 'bulk-files', change: () => { const chosen = [...(node.files ?? [])]; node.value = ''; void importArt(chosen); } });
+    if (folder) node.webkitdirectory = true;
+    return node;
+  };
+  const folder = input(true);
+  const some = input(false);
+  return el('div', { class: 'bulk' }, el('strong', {}, t('bulk')), el('p', {}, t('bulkNote')),
+    el('div', { class: 'row' }, el('button', { class: 'btn', click: () => folder.click() }, t('bulkFolder')), el('button', { class: 'btn', click: () => some.click() }, t('bulkFiles'))),
+    folder, some, el('p', { id: 'bulk-status', role: 'status' }));
+}
 /** The preview shows at once; the 4K file loads only when somebody opens it. */
 function openArt(kind: ArtKind, id: string): void {
   const key = `${kind}-${id}`;
@@ -320,7 +360,7 @@ function drawSettings(): void {
       el('div', { class: 'chips' }, ...options.map(([v, text]) => el('button', { 'data-k': `${label}-${v}`, 'aria-pressed': String(v === current), click: () => { set(v); drawSettings(); } }, text))));
   const put = <K extends keyof AppState>(key: K) => (v: string) => store.set({ [key]: v } as Partial<AppState>);
   const onOff: [string, string][] = [['on', t('on')], ['off', t('off')]];
-  render(dialog('settings'), el('div', { class: 'top' }, el('h2', {}, t('settings')), closeButton('settings')), el('div', { style: 'margin-top:14px' },
+  render(dialog('settings'), el('div', { class: 'top' }, el('h2', {}, t('settings')), closeButton('settings')), bulkPicker(), el('div', { style: 'margin-top:14px' },
     group('language', s.lang, [['en', 'English'], ['ru', 'Русский']], put('lang')),
     group('theme', s.theme, Object.entries(THEMES).map(([id, n]) => [id, pick(n)]), put('theme')),
     group('sound', audio.enabled ? 'on' : 'off', onOff, (v) => { if ((v === 'on') !== audio.enabled) void audio.toggle().then(() => audio.chapter(chapter)); }),

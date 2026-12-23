@@ -213,6 +213,22 @@ try {
     assert.deepEqual(sent, []);
     await own.context().close();
   });
+  await check('folder import sorts pictures by name', async () => {
+    const { mkdirSync, copyFileSync, rmSync } = await import('node:fs');
+    const dir = 'tests/shots/import';
+    rmSync(dir, { recursive: true, force: true });
+    mkdirSync(`${dir}/Герои`, { recursive: true });
+    mkdirSync(`${dir}/Фильмы`, { recursive: true });
+    copyFileSync('public/art/small/hero-thor.webp', `${dir}/Герои/Тор.webp`);
+    copyFileSync('public/art/small/film-thor.webp', `${dir}/Фильмы/Thor 2011.webp`);
+    copyFileSync('public/art/small/film-thor.webp', `${dir}/Фильмы/Unknown thing.webp`);
+    const own = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+    await ready(own);
+    await own.click('[data-open=settings]');
+    await own.setInputFiles('[data-k=bulk-folder]', dir);
+    await own.waitForFunction(() => /2.*Unknown thing/.test(document.getElementById('bulk-status')?.textContent ?? ''), null, { timeout: 10000 });
+    await own.context().close();
+  });
   await check('version without WebGL', async () => {
     const flat = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
     await ready(flat, '?flat');

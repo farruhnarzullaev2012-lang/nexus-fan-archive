@@ -23,18 +23,12 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, max: number): string[
 }
 
 /** Film plates: original abstract key art with the title set by the site. */
-function paint(canvas: HTMLCanvasElement, film: Film, lang: Lang, seen: boolean, art?: HTMLImageElement): void {
+function paint(canvas: HTMLCanvasElement, film: Film, lang: Lang, seen: boolean, art?: HTMLCanvasElement): void {
   const ctx = canvas.getContext('2d')!;
   const tone = PHASE_TONES[film.phase - 1];
   ctx.fillStyle = '#14161c';
   ctx.fillRect(0, 0, 512, 768);
-  if (art) {
-    // Fill the plate without stretching, whatever shape the picture has.
-    const k = Math.max(512 / art.naturalWidth, 768 / art.naturalHeight);
-    const w = art.naturalWidth * k;
-    const h = art.naturalHeight * k;
-    ctx.drawImage(art, (512 - w) / 2, (768 - h) / 2, w, h);
-  }
+  if (art) ctx.drawImage(art, 0, 0);
   const shade = ctx.createLinearGradient(0, 400, 0, 768);
   shade.addColorStop(0, '#08090d00');
   shade.addColorStop(0.55, '#08090dd9');
@@ -61,7 +55,7 @@ export class FilmRail {
   private canvases: HTMLCanvasElement[] = [];
   private textures: THREE.CanvasTexture[] = [];
   private order: Film[] = films;
-  private art = new Map<string, HTMLImageElement>();
+  private art = new Map<string, HTMLCanvasElement>();
   private repaint: (id: string) => void = () => {};
 
   constructor() {
@@ -102,7 +96,20 @@ export class FilmRail {
 
   setArt(id: string, src: string): void {
     const img = new Image();
-    img.onload = () => { this.art.set(id, img); this.repaint(id); };
+    img.onload = () => {
+      // Keep only a plate-sized copy: dozens of full posters would fill memory.
+      const copy = document.createElement('canvas');
+      copy.width = 512;
+      copy.height = 768;
+      const k = Math.max(512 / img.naturalWidth, 768 / img.naturalHeight);
+      const w = img.naturalWidth * k;
+      const h = img.naturalHeight * k;
+      const ctx = copy.getContext('2d')!;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, (512 - w) / 2, (768 - h) / 2, w, h);
+      this.art.set(id, copy);
+      this.repaint(id);
+    };
     img.src = src;
   }
 

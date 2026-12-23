@@ -104,6 +104,7 @@ dialog::backdrop{background:#05060999}
 .art figcaption{display:grid;gap:4px;text-align:center}.art strong{font:850 clamp(30px,4vw,64px)/.95 var(--display);text-transform:uppercase}.art figcaption span{font-size:.88rem;color:var(--mute)}
 @media(min-aspect-ratio:1/1){.art .film{grid-template:minmax(0,1fr)/auto minmax(0,30rem);justify-content:center;align-items:end;gap:clamp(24px,4vw,72px)}.art .film img{width:auto;max-width:100%}.art .film figcaption{text-align:left}.art .film strong{font-size:clamp(44px,6vw,110px)}}
 
+.bulk{margin-top:18px}.bulk p{margin:6px 0 12px;color:var(--mute);font-size:.92rem;overflow-wrap:anywhere}.bulk .row{display:flex;flex-wrap:wrap;gap:10px}
 #cursor{display:none}
 @media(hover:hover) and (pointer:fine){html.cursor,html.cursor :is(a,button,label){cursor:none}html.cursor input{cursor:text}
 html.cursor #cursor{display:grid;place-items:center;position:fixed;z-index:70;left:-22px;top:-22px;width:44px;height:44px;pointer-events:none;mix-blend-mode:difference;color:#fff}
