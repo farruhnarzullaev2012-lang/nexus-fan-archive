@@ -31,6 +31,7 @@ const T = {
   resetProgress: { en: 'Reset progress', ru: 'Сбросить прогресс' }, resetSure: { en: 'Press again to erase every mark', ru: 'Нажмите ещё раз, чтобы стереть все отметки' },
   emptyList: { en: 'No films here yet.', ru: 'Здесь пока нет фильмов.' },
   art: { en: 'Open 4K art', ru: 'Открыть арт в 4K' }, saveArt: { en: 'Download 4K', ru: 'Скачать 4K' }, trailer: { en: 'Find trailer on YouTube', ru: 'Трейлер на YouTube' }, artNote: { en: 'Original abstract art made for this archive, not an official poster.', ru: 'Оригинальный абстрактный арт для этого архива, не официальный постер.' },
+  own: { en: 'Use my picture', ru: 'Своя картинка' }, ownRemove: { en: 'Remove my picture', ru: 'Убрать мою картинку' }, ownNote: { en: 'Your picture. Only this browser can see it.', ru: 'Ваша картинка. Её видно только в этом браузере.' }, ownFail: { en: 'Could not save it. Use JPG, PNG, WebP or AVIF up to 40 MB.', ru: 'Не удалось сохранить. Нужен JPG, PNG, WebP или AVIF до 40 МБ.' },
   spoilers: { en: 'Show spoilers', ru: 'Показывать спойлеры' },
   multiTitle: { en: 'Four doors out of one universe', ru: 'Четыре выхода из одной вселенной' },
   multiLead: { en: 'Choose a portal. Each leads to an original world built for this archive.', ru: 'Выберите портал. За каждым — оригинальный мир, созданный для этого архива.' },

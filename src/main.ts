@@ -9,6 +9,7 @@ import { $, el, render } from './components/dom';
 import { store, type AppState, type ThemeId } from './core/StateManager';
 import { artUrl, trailerUrl } from './data/art';
 import { artifacts } from './data/artifacts';
+import { loadOwnArt, ownArt, removeOwnArt, saveOwnArt } from './data/ownArt';
 import { filmById, films } from './data/films';
 import { dossierById, dossiers } from './data/heroes';
 import { pick, t, TAGS, THEMES, WORLD_TEXT, type Key } from './data/i18n';
@@ -207,7 +208,7 @@ function drawDossier(): void {
   const row = (key: Key, ...value: (Node | string)[]) => [el('dt', {}, t(key)), el('dd', {}, ...value)];
   render(dialog('dossier'),
     el('div', { class: 'top' }, closeButton('dossier')),
-    el('button', { class: 'cover', 'data-k': 'art', 'aria-label': t('art'), click: () => openArt('hero', d.id) }, el('img', { src: artUrl('hero', d.id, 'small'), alt: '', width: '1280', height: '720' }), el('span', {}, t('art'))),
+    el('button', { class: 'cover', 'data-k': 'art', 'aria-label': t('art'), click: () => openArt('hero', d.id) }, el('img', { src: smallArt('hero', d.id), alt: '', width: '1280', height: '720' }), el('span', {}, t('art'))),
     el('h2', {}, pick(d.name)), el('p', { class: 'real' }, pick(d.real)), el('p', { class: 'bio' }, pick(d.bio)),
     el('dl', { class: 'facts' },
       ...row('team', pick(d.teams)), ...row('powers', pick(d.powers)),
@@ -217,16 +218,37 @@ function drawDossier(): void {
     el('button', { class: fav ? 'btn solid-btn' : 'btn', 'data-k': 'fav', 'aria-pressed': String(fav), click: () => store.set({ favourite: fav ? null : d.id }) }, t(fav ? 'favourited' : 'favourite')),
     el('p', { class: 'note', style: 'margin-top:22px' }, t('sculptureNote')));
 }
+type ArtKind = 'film' | 'hero';
+const smallArt = (kind: ArtKind, id: string) => ownArt(`${kind}-${id}`) ?? artUrl(kind, id, 'small');
 /** The preview shows at once; the 4K file loads only when somebody opens it. */
-function openArt(kind: 'film' | 'hero', id: string): void {
+function openArt(kind: ArtKind, id: string): void {
+  const key = `${kind}-${id}`;
+  const own = ownArt(key);
   const title = pick(kind === 'film' ? filmById.get(id)!.title : dossierById.get(id)!.name);
+  const note = t(own ? 'ownNote' : 'artNote');
   const full = artUrl(kind, id, 'full');
-  const img = el('img', { src: artUrl(kind, id, 'small'), alt: `${title}. ${t('artNote')}` });
-  const big = new Image();
-  big.onload = () => { img.src = full; };
-  big.src = full;
-  render(dialog('art'), el('div', { class: 'top' }, el('a', { class: 'text-btn', href: full, download: `nexus-${kind}-${id}.webp` }, t('saveArt')), closeButton('art')),
-    el('figure', { class: kind }, img, el('figcaption', {}, el('strong', {}, title), el('span', {}, t('artNote')))));
+  const img = el('img', { src: smallArt(kind, id), alt: `${title}. ${note}` });
+  if (!own) {
+    const big = new Image();
+    big.onload = () => { img.src = full; };
+    big.src = full;
+  }
+  const refresh = () => {
+    if (kind === 'film') world?.rail.setArt(id, smallArt(kind, id));
+    openArt(kind, id);
+  };
+  const file = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/avif', hidden: true, change: () => {
+    const chosen = file.files?.[0];
+    if (chosen) saveOwnArt(key, chosen).then(refresh, () => toast(t('ownFail')));
+  } });
+  render(dialog('art'),
+    el('div', { class: 'top' },
+      el('div', { class: 'row' },
+        el('button', { class: 'text-btn', 'data-k': 'own', click: () => file.click() }, t('own')), file,
+        own ? el('button', { class: 'text-btn', 'data-k': 'unown', click: () => void removeOwnArt(key).then(refresh, () => toast(t('ownFail'))) }, t('ownRemove'))
+          : el('a', { class: 'text-btn', href: full, download: `nexus-${key}.webp` }, t('saveArt'))),
+      closeButton('art')),
+    el('figure', { class: kind }, img, el('figcaption', {}, el('strong', {}, title), el('span', {}, note))));
   show('art');
 }
 function openDossier(id: string): void {
@@ -491,6 +513,7 @@ function bind(): void {
 async function boot(): Promise<void> {
   root.classList.add('booting');
   history.scrollRestoration = 'manual';
+  await loadOwnArt();
   applyPrefs();
   drawAll();
   bind();
@@ -513,7 +536,7 @@ async function boot(): Promise<void> {
     await world.prepare();
     percent(100);
     world.start();
-    world.rail.loadArt();
+    world.rail.loadArt((id) => smallArt('film', id));
   } catch (error) {
     console.info('NEXUS runs without 3D:', (error as Error).message);
     world = null;

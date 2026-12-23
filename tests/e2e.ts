@@ -186,6 +186,33 @@ try {
   });
   await page.context().close();
 
+  await check('own picture stays in this browser', async () => {
+    const own = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+    const sent: string[] = [];
+    own.on('request', (r) => { if (r.method() !== 'GET') sent.push(r.url()); });
+    await ready(own);
+    const openViewer = async () => {
+      await own.click('#nav a[href="#films"]');
+      await own.waitForTimeout(1500);
+      await own.click('#film-caption [data-k=art]');
+    };
+    const isOwn = () => own.waitForFunction(() => { const i = document.querySelector<HTMLImageElement>('#d-art img'); return i?.src.startsWith('blob:') && i.naturalWidth === 1280; }, null, { timeout: 8000 });
+    await openViewer();
+    await own.setInputFiles('#d-art input[type=file]', 'public/art/small/hero-thor.webp');
+    await isOwn();
+    await own.reload();
+    await own.waitForFunction(() => !document.documentElement.classList.contains('booting'));
+    await own.waitForTimeout(500);
+    await openViewer();
+    await isOwn();
+    await own.setInputFiles('#d-art input[type=file]', { name: 'bad.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') });
+    await own.waitForSelector('#toast.on');
+    await isOwn();
+    await own.click('#d-art [data-k=unown]');
+    await own.waitForFunction(() => document.querySelector<HTMLImageElement>('#d-art img')?.naturalWidth === 2160, null, { timeout: 15000 });
+    assert.deepEqual(sent, []);
+    await own.context().close();
+  });
   await check('version without WebGL', async () => {
     const flat = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
     await ready(flat, '?flat');

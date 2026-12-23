@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { damp } from '../core/geometry';
 import { films } from '../data/films';
 import type { Film, Lang } from '../data/types';
-import { artUrl } from '../data/art';
 import { PLACES } from './QuantumTimeline';
 
 export const FILM_STEP = 5.2;
@@ -29,7 +28,13 @@ function paint(canvas: HTMLCanvasElement, film: Film, lang: Lang, seen: boolean,
   const tone = PHASE_TONES[film.phase - 1];
   ctx.fillStyle = '#14161c';
   ctx.fillRect(0, 0, 512, 768);
-  if (art) ctx.drawImage(art, 0, 0, 512, 768);
+  if (art) {
+    // Fill the plate without stretching, whatever shape the picture has.
+    const k = Math.max(512 / art.naturalWidth, 768 / art.naturalHeight);
+    const w = art.naturalWidth * k;
+    const h = art.naturalHeight * k;
+    ctx.drawImage(art, (512 - w) / 2, (768 - h) / 2, w, h);
+  }
   const shade = ctx.createLinearGradient(0, 400, 0, 768);
   shade.addColorStop(0, '#08090d00');
   shade.addColorStop(0.55, '#08090dd9');
@@ -91,12 +96,14 @@ export class FilmRail {
   }
 
   /** Previews arrive in the background; plates show the title until then. */
-  loadArt(): void {
-    films.forEach((film) => {
-      const img = new Image();
-      img.onload = () => { this.art.set(film.id, img); this.repaint(film.id); };
-      img.src = artUrl('film', film.id, 'small');
-    });
+  loadArt(source: (id: string) => string): void {
+    films.forEach((film) => this.setArt(film.id, source(film.id)));
+  }
+
+  setArt(id: string, src: string): void {
+    const img = new Image();
+    img.onload = () => { this.art.set(id, img); this.repaint(id); };
+    img.src = src;
   }
 
   at(i: number): Film | undefined {
